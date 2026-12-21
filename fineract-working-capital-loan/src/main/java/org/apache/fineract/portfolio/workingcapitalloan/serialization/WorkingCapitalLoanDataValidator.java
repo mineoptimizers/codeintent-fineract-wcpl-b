@@ -151,6 +151,11 @@ public class WorkingCapitalLoanDataValidator {
             final BigDecimal currentDiscount = loan.getLoanProductRelatedDetails() != null
                     ? loan.getLoanProductRelatedDetails().getDiscount()
                     : null;
+            if (isDiscountOverrideAllowed(loan) && discountAmount != null
+                    && (currentDiscount == null || discountAmount.compareTo(currentDiscount) != 0)) {
+                baseDataValidator.reset().parameter(WorkingCapitalLoanConstants.discountAmountParamName)
+                        .failWithCode("override.not.allowed.by.product");
+            }
             if (discountAmount != null && currentDiscount != null && discountAmount.compareTo(currentDiscount) > 0) {
                 baseDataValidator.reset().parameter(WorkingCapitalLoanConstants.discountAmountParamName)
                         .failWithCode("amount.cannot.exceed.created.discount");
@@ -276,6 +281,11 @@ public class WorkingCapitalLoanDataValidator {
             final BigDecimal currentDiscount = loan.getLoanProductRelatedDetails() != null
                     ? loan.getLoanProductRelatedDetails().getDiscount()
                     : null;
+            if (isDiscountOverrideAllowed(loan) && discountAmount != null
+                    && (currentDiscount == null || discountAmount.compareTo(currentDiscount) != 0)) {
+                baseDataValidator.reset().parameter(WorkingCapitalLoanConstants.discountAmountParamName)
+                        .failWithCode("override.not.allowed.by.product");
+            }
             if (discountAmount != null && currentDiscount != null && discountAmount.compareTo(currentDiscount) > 0) {
                 baseDataValidator.reset().parameter(WorkingCapitalLoanConstants.discountAmountParamName)
                         .failWithCode("amount.cannot.exceed.created.discount");
@@ -366,9 +376,7 @@ public class WorkingCapitalLoanDataValidator {
                 .resource(WorkingCapitalLoanConstants.RESOURCE_NAME);
         final JsonElement element = this.fromApiJsonHelper.parse(json);
 
-        final boolean discountOverrideAllowed = loan.getLoanProduct() != null && loan.getLoanProduct().getConfigurableAttributes() != null
-                && loan.getLoanProduct().getConfigurableAttributes().isDiscountDefault();
-        if (!discountOverrideAllowed) {
+        if (isDiscountOverrideAllowed(loan)) {
             baseDataValidator.reset().parameter(WorkingCapitalLoanConstants.discountAmountParamName)
                     .failWithCode("override.not.allowed.by.product");
         }
@@ -409,5 +417,10 @@ public class WorkingCapitalLoanDataValidator {
         if (!dataValidationErrors.isEmpty()) {
             throw new PlatformApiDataValidationException(dataValidationErrors);
         }
+    }
+
+    private boolean isDiscountOverrideAllowed(final WorkingCapitalLoan loan) {
+        return loan.getLoanProduct() == null || loan.getLoanProduct().getConfigurableAttributes() == null
+                || !loan.getLoanProduct().getConfigurableAttributes().isDiscountDefault();
     }
 }
